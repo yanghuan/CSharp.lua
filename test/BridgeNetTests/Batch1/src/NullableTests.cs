@@ -693,6 +693,38 @@ namespace Bridge.ClientTest
             Assert.Null(b?.ToString().Length);
         }
 
+        private static int? PickNullable(bool c, int? a, int? b)
+        {
+            return c ? a : b;
+        }
+
+        private static bool? PickNullableBool(bool c, bool? a, bool? b)
+        {
+            return c ? a : b;
+        }
+
+        private static T PickStruct<T>(bool c, T a, T b) where T : struct
+        {
+            return c ? a : b;
+        }
+
+        [Test]
+        public void ConditionalWithNullableFirstBranchWorks()
+        {
+            Assert.AreEqual(3, PickNullable(true, 3, 5));
+            Assert.AreEqual(5, PickNullable(false, 3, 5));
+            Assert.Null(PickNullable(true, null, 5));
+            Assert.Null(PickNullable(false, 3, null));
+
+            var r = PickNullableBool(true, false, true);
+            Assert.True(r.HasValue);
+            Assert.False(r.Value);
+            Assert.Null(PickNullableBool(true, null, true));
+
+            Assert.False(PickStruct(true, false, true));
+            Assert.AreEqual(2, PickStruct(true, 2, 7));
+        }
+
         [Test]
         public void NullableFieldWorks()
         {
