@@ -69,5 +69,57 @@ namespace Bridge.ClientTest.BasicCSharp
             Assert.AreEqual("C", c.GetString(), "c.GetString() = 'C'");
             Assert.AreEqual(-1, c.Data, "c.Data = -1");
         }
+
+        private abstract class Shape
+        {
+            public abstract int Sides
+            {
+                get;
+            }
+
+            public virtual string Colour
+            {
+                get;
+            } = "grey";
+
+            public string Describe()
+            {
+                return Sides + " " + this.Sides + " " + Colour;
+            }
+        }
+
+        private class Square : Shape
+        {
+            public override int Sides
+            {
+                get
+                {
+                    return 4;
+                }
+            }
+
+            public override string Colour
+            {
+                get
+                {
+                    return "red";
+                }
+            }
+        }
+
+        private class Plain : Shape
+        {
+            public override int Sides
+            {
+                get;
+            } = 0;
+        }
+
+        [Test(ExpectedCount = 2)]
+        public static void TestAbstractPropertyReadInItsOwnClass()
+        {
+            Assert.AreEqual("4 4 red", new Square().Describe(), "Square reads its own Sides and Colour");
+            Assert.AreEqual("0 0 grey", new Plain().Describe(), "Plain reads its own Sides, Colour is the base one");
+        }
     }
 }
