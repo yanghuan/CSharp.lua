@@ -4741,7 +4741,7 @@ namespace CSharpLua {
       }
 
       if (IsUserDefinedOperator(node, out var methodSymbol)) {
-        if (IsNullableTypeUserDefinedOperator(node, methodSymbol, out var result)) {
+        if (IsLiftedEqualityWithNull(node, methodSymbol, out var result) || IsNullableTypeUserDefinedOperator(node, methodSymbol, out result)) {
           return result;
         }
         return GetUserDefinedOperatorExpression(methodSymbol, node.Left, node.Right);
@@ -4749,6 +4749,31 @@ namespace CSharpLua {
 
       string operatorToken = GetOperatorToken(node.OperatorToken);
       return BuildBinaryExpression(node, operatorToken);
+    }
+
+    // A struct's own == or != against null is lifted when both its parameters are that struct: C# never calls the operator
+    // then, the answer is whether the other side is nil. With a parameter that can be null (a string), it is called as written.
+    private bool IsLiftedEqualityWithNull(BinaryExpressionSyntax node, IMethodSymbol methodSymbol, out LuaExpressionSyntax result) {
+      bool isEquals = node.IsKind(SyntaxKind.EqualsExpression);
+      if ((isEquals || node.IsKind(SyntaxKind.NotEqualsExpression)) && methodSymbol.Parameters.Length == 2) {
+        var leftType = methodSymbol.Parameters[0].Type;
+        var rightType = methodSymbol.Parameters[1].Type;
+        if (leftType.IsValueType && !leftType.IsNullableType() && leftType.EQ(rightType)) {
+          ExpressionSyntax other = null;
+          if (node.Right.IsNull()) {
+            other = node.Left;
+          } else if (node.Left.IsNull()) {
+            other = node.Right;
+          }
+          if (other != null) {
+            var expression = VisitExpression(other);
+            result = isEquals ? expression.EqualsEquals(LuaIdentifierNameSyntax.Nil) : expression.NotEquals(LuaIdentifierNameSyntax.Nil);
+            return true;
+          }
+        }
+      }
+      result = null;
+      return false;
     }
 
     private bool IsNullableTypeUserDefinedOperator(BinaryExpressionSyntax node, IMethodSymbol methodSymbol, out LuaExpressionSyntax result) {
