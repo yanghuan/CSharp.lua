@@ -603,7 +603,8 @@ namespace CSharpLua {
           delegateInvokeMethod = delegateType.DelegateInvokeMethod;
         }
         if (delegateInvokeMethod!.ReturnsVoid) {
-          if (expression != LuaExpressionSyntax.EmptyExpression) {
+          // A call with an out argument leaves its value in a temporary; the temporary's name alone is not a statement in Lua.
+          if (expression != LuaExpressionSyntax.EmptyExpression && !(expression is LuaIdentifierNameSyntax or LuaMemberAccessExpressionSyntax)) {
             function.AddStatement(expression);
           }
         } else {
