@@ -521,12 +521,12 @@ namespace CSharpLua {
           case TypeCode.Int64: {
             if (constantValue is long.MinValue) {
               const long kMinInteger = long.MinValue + 1;     // in lua5.4 long.MinValue will be float
-              return new LuaIdentifierLiteralExpressionSyntax($"({kMinInteger} - 1)");
+              return new LuaIdentifierLiteralExpressionSyntax("(" + kMinInteger.ToString(CultureInfo.InvariantCulture) + " - 1)");
             }
             break;
           }
         }
-        return new LuaIdentifierLiteralExpressionSyntax(constantValue.ToString());
+        return new LuaIdentifierLiteralExpressionSyntax(Convert.ToString(constantValue, CultureInfo.InvariantCulture));
       }
 
       return LuaIdentifierLiteralExpressionSyntax.Nil;
