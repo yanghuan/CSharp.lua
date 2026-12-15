@@ -18,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.IO;
+using System.Linq;
 using CSharpLua.LuaAst;
 
 namespace CSharpLua {
@@ -189,9 +190,30 @@ namespace CSharpLua {
       Write(node.OpenToken);
       WriteNewLine();
       AddIndent();
-      WriteNodes(node.Statements);
+      WriteBlockStatements(node.Statements);
       Outdent();
       Write(node.CloseToken);
+    }
+
+    // Lua takes a return only as the last statement of a block. One with code after it (statements that never run, or the
+    // step of a for loop written as a while) is written in a do block of its own. Comments and blank lines are not code.
+    private void WriteBlockStatements(List<LuaStatementSyntax> statements) {
+      for (int i = 0; i < statements.Count; ++i) {
+        bool isFollowedByCode = statements.Skip(i + 1).Any(j => !(j is LuaCommentStatement or LuaBlankLinesStatement));
+        WriteStatement(statements[i], isFollowedByCode);
+      }
+    }
+
+    private void WriteStatement(LuaStatementSyntax statement, bool isFollowedByCode) {
+      if (isFollowedByCode && statement is LuaBaseReturnStatementSyntax) {
+        var block = new LuaBlockStatementSyntax();
+        block.Statements.Add(statement);
+        block.Render(this);
+      } else if (isFollowedByCode && statement is LuaLabeledStatement labeledStatement) {
+        Render(labeledStatement, true);
+      } else {
+        statement.Render(this);
+      }
     }
 
     internal void Render(LuaBlockStatementSyntax node) {
@@ -579,13 +601,15 @@ namespace CSharpLua {
       WriteNewLine();
     }
 
-    internal void Render(LuaLabeledStatement node) {
+    internal void Render(LuaLabeledStatement node, bool isFollowedByCode = false) {
       Write(node.PrefixToken);
       node.Identifier.Render(this);
       Write(node.SuffixToken);
       WriteSemicolon(node.SemicolonToken);
       WriteNewLine();
-      node.Statement?.Render(this);
+      if (node.Statement != null) {
+        WriteStatement(node.Statement, isFollowedByCode);
+      }
     }
 
     internal void Render(LuaGotoCaseAdapterStatement node) {
