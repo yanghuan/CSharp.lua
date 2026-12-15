@@ -439,11 +439,23 @@ namespace CSharpLua {
     }
 
     internal void Render(LuaBinaryExpressionSyntax node) {
-      node.Left.Render(this);
+      RenderBinaryOperand(node, node.Left);
       WriteSpace();
       Write(node.OperatorToken);
       WriteSpace();
-      node.Right.Render(this);
+      RenderBinaryOperand(node, node.Right);
+    }
+
+    // and/or bind looser than the other operators, and or looser than and,
+    // so an and/or built by the compiler needs parentheses under a tighter operator.
+    private void RenderBinaryOperand(LuaBinaryExpressionSyntax node, LuaExpressionSyntax operand) {
+      if (operand is LuaBinaryExpressionSyntax { IsLogic: true } logic
+          && node.OperatorToken != LuaSyntaxNode.Tokens.Or
+          && (node.OperatorToken != LuaSyntaxNode.Tokens.And || logic.OperatorToken == LuaSyntaxNode.Tokens.Or)) {
+        operand.Parenthesized().Render(this);
+      } else {
+        operand.Render(this);
+      }
     }
 
     internal void Render(LuaIfStatementSyntax node) {
